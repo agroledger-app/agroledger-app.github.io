@@ -15,6 +15,7 @@ import { ExpensesSection } from './sections/ExpensesSection'
 import { IncomeSection } from './sections/IncomeSection'
 import { DealsSection } from './sections/DealsSection'
 import { AssistantSection } from './sections/AssistantSection'
+import { VoiceAdd } from '../components/VoiceAdd'
 import { Coachmark } from '../components/Coachmark'
 import { tourDone, useTourStep } from '../lib/tour'
 
@@ -177,6 +178,7 @@ export function CropPage({ season, crop, tab }: { season: Season; crop: SeasonCr
         {active === 'export' && <ExportSection crop={crop} />}
         {active === 'assistant' && <AssistantSection crop={crop} />}
       </div>
+      {active !== 'assistant' && <VoiceAdd crop={crop} />}
     </div>
   )
 }

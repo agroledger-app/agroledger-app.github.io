@@ -10,6 +10,8 @@ import { runAlerts, weeklyBackups } from './alerts'
 
 export interface Env {
   DB: D1Database
+  /** speech to text; missing when the Cloudflare token may not use Workers AI */
+  AI?: { run(model: string, input: Record<string, unknown>): Promise<unknown> }
   TELEGRAM_BOT_TOKEN: string
   APP_ORIGIN: string
   TG_API?: string
@@ -54,6 +56,8 @@ const MAX_SYNC_BYTES = 3_000_000 // one sync request
 const MAX_RECORD_BYTES = 200_000
 const MAX_FARM_BYTES = 50_000_000 // all records of one farm
 const MAX_PULL_BYTES = 3_000_000 // one sync answer
+const MAX_VOICE_BASE64 = 1_300_000 // about 30 seconds of 16 kHz sound
+const VOICE_PER_DAY = 150 // recordings per person
 const SESSION_IDLE_DAYS = 120
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/
 const LOCK_MIN = 15
@@ -212,9 +216,48 @@ async function route(req: Request, env: Env): Promise<Response> {
   if ((r = m(/^\/farms\/([\w-]+)\/password$/)) && M === 'POST') return changePassword(req, env, user, r[1])
   if ((r = m(/^\/farms\/([\w-]+)\/signout-all$/)) && M === 'POST') return signOutAll(env, user, r[1])
   if ((r = m(/^\/farms\/([\w-]+)\/sync$/)) && M === 'POST') return sync(req, env, user, r[1])
+  if ((r = m(/^\/farms\/([\w-]+)\/voice$/)) && M === 'POST') return voice(req, env, user, r[1])
   if ((r = m(/^\/farms\/([\w-]+)\/trash$/)) && M === 'GET') return trash(env, user, r[1])
   if ((r = m(/^\/farms\/([\w-]+)\/restore$/)) && M === 'POST') return restore(req, env, user, r[1])
   throw new HttpError(404, 'not_found')
+}
+
+// ---------- speech to text ----------
+/** A short Uzbek recording → text. The sound goes only to Cloudflare's own Whisper model and is not stored. */
+async function voice(req: Request, env: Env, user: UserRow, farmId: string) {
+  await requireMember(env, user, farmId)
+  if (!env.AI) throw new HttpError(503, 'voice_off')
+  if (Number(req.headers.get('Content-Length') ?? 0) > MAX_VOICE_BASE64 + 2000) throw new HttpError(413, 'too_big')
+  const b = await body<{ audio?: string; hint?: string }>(req)
+  if (typeof b.audio !== 'string' || b.audio.length < 100 || b.audio.length > MAX_VOICE_BASE64) throw new HttpError(400, 'bad_audio')
+  const day = now().slice(0, 10)
+  const used = await env.DB.prepare(
+    `INSERT INTO voice_uses (user_id, day, n) VALUES (?1, ?2, 1)
+     ON CONFLICT(user_id) DO UPDATE SET n = CASE WHEN day = ?2 THEN n + 1 ELSE 1 END, day = ?2 RETURNING n`,
+  )
+    .bind(user.id, day)
+    .first<{ n: number }>()
+  if ((used?.n ?? 1) > VOICE_PER_DAY) throw new HttpError(429, 'voice_limit')
+  const names = typeof b.hint === 'string' ? b.hint.replace(/[^\p{L}\p{N}\s,.'‘’ʻʼ-]/gu, ' ').slice(0, 300) : ''
+  try {
+    const out = (await env.AI.run('@cf/openai/whisper-large-v3-turbo', {
+      audio: b.audio,
+      language: 'uz',
+      task: 'transcribe',
+      vad_filter: true,
+      condition_on_previous_text: false,
+      // single words only: whole sentences could be repeated back when the recording is silent
+      initial_prompt: `Issiqxona, ishchi, quti, kilo, ming, million, so‘m, o‘g‘it, ko‘chat, qarz, oldim, berdim, olindi, terdi. ${names}`,
+    })) as { text?: string }
+    return json({
+      text: String(out?.text ?? '')
+        .trim()
+        .slice(0, 1000),
+    })
+  } catch (e) {
+    console.error('voice', e)
+    throw new HttpError(502, 'voice_failed')
+  }
 }
 
 // ---------- sign in ----------

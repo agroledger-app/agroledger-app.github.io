@@ -340,6 +340,13 @@ export async function leaveFarm(farmId: string) {
   await api('POST', `/farms/${farmId}/leave`)
   await refreshMe()
 }
+/** Turn a short Uzbek recording (base64 WAV) into text on the farm's server. The sound is not kept. */
+export async function transcribe(audio: string, hint: string) {
+  const farm = activeFarm()
+  if (!farm) throw new CloudError('voice_off')
+  return (await api<{ text: string }>('POST', `/farms/${farm.id}/voice`, { audio, hint })).text
+}
+
 export interface TrashItem {
   coll: string
   id: string

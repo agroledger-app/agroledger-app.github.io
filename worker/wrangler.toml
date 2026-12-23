@@ -10,6 +10,10 @@ database_name = "agroledger"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 
+# speech to text for the microphone (free daily allowance)
+[ai]
+binding = "AI"
+
 [triggers]
 # every hour at :07 — weather alerts; Sundays also the weekly backup
 crons = ["7 * * * *"]

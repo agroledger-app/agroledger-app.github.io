@@ -603,6 +603,9 @@ export function useDB(): DB {
   return useSyncExternalStore(subscribe, () => db)
 }
 
+/** The newest data, for code outside React rendering. */
+export const currentDB = () => db
+
 /** Current settings, for code outside React rendering. */
 export function currentSettings(): Settings {
   return db.settings

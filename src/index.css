@@ -3800,3 +3800,89 @@ button.wx-day.is-open {
 .coach-skip { min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; white-space: nowrap; cursor: pointer; }
 .coach-skip:hover { color: var(--text); text-decoration: underline; }
 .coach-buttons .btn { white-space: nowrap; }
+
+/* Add by speaking: one round button on every crop page, and the sheet it opens */
+.voice-fab {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 40;
+  width: 60px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--on-brand);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.28);
+  cursor: pointer;
+}
+/* in the middle on phones: the add and pay buttons sit on the right */
+@media (max-width: 719px) { .voice-fab { right: auto; left: calc(50% - 30px); } }
+.voice-card .voice-sum { margin: 0; font-weight: 600; }
+.voice-fab svg { width: 28px; height: 28px; }
+.crop-layout { padding-bottom: 72px; }
+.voice-back { position: fixed; inset: 0; z-index: 900; display: flex; align-items: flex-end; justify-content: center; background: rgb(10 24 18 / 0.55); }
+.voice-sheet {
+  width: 100%;
+  max-width: 480px;
+  max-height: 92dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
+  border-radius: 18px 18px 0 0;
+  background: var(--surface);
+  color: var(--text);
+  outline: 0;
+}
+@media (min-width: 720px) {
+  .voice-back { align-items: center; }
+  .voice-sheet { border-radius: 18px; }
+}
+.voice-top { display: flex; align-items: center; justify-content: space-between; font-size: 1.1rem; }
+.voice-x { width: 44px; height: 44px; margin-right: -10px; border: 0; background: none; color: var(--muted); font-size: 1rem; cursor: pointer; }
+.voice-hear { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 8px 0 26px; text-align: center; }
+.voice-text { margin: 0; font-size: 1.15rem; line-height: 1.45; }
+.voice-eg { margin: 0; padding: 0; list-style: none; color: var(--muted); line-height: 1.8; }
+.voice-stop {
+  width: 92px;
+  height: 92px;
+  margin-top: 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--on-brand);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: box-shadow 0.12s;
+  cursor: pointer;
+}
+.voice-stop svg { width: 30px; height: 30px; }
+.voice-wait { width: 36px; height: 36px; margin: 40px auto; border: 3px solid var(--line); border-top-color: var(--brand); border-radius: 50%; animation: voice-spin 0.8s linear infinite; }
+@keyframes voice-spin { to { transform: rotate(1turn); } }
+.voice-said { display: flex; gap: 8px; margin: 4px 0 12px; }
+.voice-said .input { flex: 1; min-width: 0; }
+.voice-again { flex: 0 0 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--brand-soft); color: var(--brand-accent); cursor: pointer; }
+.voice-again svg, .voice-done svg { width: 20px; height: 20px; }
+.voice-note { margin: 4px 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); line-height: 1.45; }
+.voice-cards { display: flex; flex-direction: column; gap: 12px; }
+.voice-card { padding: 12px; border: 1px solid var(--line); border-radius: 14px; }
+.voice-card.is-unsure { border-color: var(--warn); }
+.voice-card-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.voice-card-top select { min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--brand-soft); color: var(--brand-accent); font: inherit; font-size: 16px; font-weight: 700; }
+.voice-card-top .voice-x { margin-left: auto; }
+.voice-check { color: var(--warn); font-size: 0.88rem; font-weight: 600; }
+.voice-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
+.voice-fields .segmented > button { flex: 1; min-height: 40px; }
+.voice-card .field-hint { margin: 10px 0 0; }
+.voice-actions { display: flex; gap: 10px; margin-top: 14px; }
+.voice-actions .btn { flex: 1; }
+.voice-done p { margin: 14px 0 4px; font-size: 1.05rem; }
+@media (prefers-reduced-motion: reduce) { .voice-stop { transition: none; } .voice-wait { animation-duration: 2.4s; } }

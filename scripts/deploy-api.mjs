@@ -100,7 +100,17 @@ fs.writeFileSync(
 console.log('Applying database changes…')
 run('npx', ['wrangler', 'd1', 'migrations', 'apply', DB_NAME, '--remote'])
 console.log('Deploying the server…')
-run('npx', ['wrangler', 'deploy'])
+try {
+  run('npx', ['wrangler', 'deploy'])
+} catch (e) {
+  // a Cloudflare token without Workers AI must not stop the rest of the server from updating
+  const f = path.join(WDIR, 'wrangler.toml')
+  const cfg = fs.readFileSync(f, 'utf8')
+  if (!cfg.includes('[ai]')) throw e
+  console.log('::warning::Deploying without speech to text: the Cloudflare token may need the "Workers AI" permission.')
+  fs.writeFileSync(f, cfg.replace(/\[ai\]\nbinding = "AI"\n/, ''))
+  run('npx', ['wrangler', 'deploy'])
+}
 console.log('Giving the server the bot token…')
 run('npx', ['wrangler', 'secret', 'put', 'TELEGRAM_BOT_TOKEN'], BOT_TOKEN)
 
