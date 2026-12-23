@@ -15,7 +15,13 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 
-const { CLOUDFLARE_API_TOKEN: CF_TOKEN, CLOUDFLARE_ACCOUNT_ID: ACCOUNT, TELEGRAM_BOT_TOKEN: BOT_TOKEN, GITHUB_OUTPUT } = process.env
+const {
+  CLOUDFLARE_API_TOKEN: CF_TOKEN,
+  CLOUDFLARE_ACCOUNT_ID: ACCOUNT,
+  TELEGRAM_BOT_TOKEN: BOT_TOKEN,
+  ELEVENLABS_API_KEY: VOICE_KEY,
+  GITHUB_OUTPUT,
+} = process.env
 const URL_ONLY = process.argv.includes('--url-only')
 const APP = 'https://agroledger-app.github.io'
 const WORKER = 'agroledger-api'
@@ -100,19 +106,13 @@ fs.writeFileSync(
 console.log('Applying database changes…')
 run('npx', ['wrangler', 'd1', 'migrations', 'apply', DB_NAME, '--remote'])
 console.log('Deploying the server…')
-try {
-  run('npx', ['wrangler', 'deploy'])
-} catch (e) {
-  // a Cloudflare token without Workers AI must not stop the rest of the server from updating
-  const f = path.join(WDIR, 'wrangler.toml')
-  const cfg = fs.readFileSync(f, 'utf8')
-  if (!cfg.includes('[ai]')) throw e
-  console.log('::warning::Deploying without speech to text: the Cloudflare token may need the "Workers AI" permission.')
-  fs.writeFileSync(f, cfg.replace(/\[ai\]\nbinding = "AI"\n/, ''))
-  run('npx', ['wrangler', 'deploy'])
-}
+run('npx', ['wrangler', 'deploy'])
 console.log('Giving the server the bot token…')
 run('npx', ['wrangler', 'secret', 'put', 'TELEGRAM_BOT_TOKEN'], BOT_TOKEN)
+if (VOICE_KEY) {
+  console.log('Giving the server the speech-to-text key…')
+  run('npx', ['wrangler', 'secret', 'put', 'ELEVENLABS_API_KEY'], VOICE_KEY)
+} else console.log('No ELEVENLABS_API_KEY secret: the microphone will ask people to write instead.')
 
 // --- Telegram: webhook + menu button ---
 const secret = crypto

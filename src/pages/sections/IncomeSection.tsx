@@ -70,14 +70,6 @@ export function IncomeSection({ crop }: { crop: SeasonCrop }) {
 
   return (
     <>
-      <div className="stat-grid">
-        <Stat label={t('Came in today')} value={cur.fmt(today.total)} />
-        <Stat label={t('This month')} value={cur.fmt(month.total)} />
-        <Stat label={t('This season')} value={cur.fmt(total.total)} tone={total.total > 0 ? 'good' : undefined} />
-        <Stat label={t('Entries')} value={list.length} />
-      </div>
-      <RateMissing show={total.missing} />
-
       <SectionHead
         title=""
         action={
@@ -88,6 +80,14 @@ export function IncomeSection({ crop }: { crop: SeasonCrop }) {
           )
         }
       />
+
+      <div className="stat-grid">
+        <Stat label={t('Came in today')} value={cur.fmt(today.total)} />
+        <Stat label={t('This month')} value={cur.fmt(month.total)} />
+        <Stat label={t('This season')} value={cur.fmt(total.total)} tone={total.total > 0 ? 'good' : undefined} />
+        <Stat label={t('Entries')} value={list.length} />
+      </div>
+      <RateMissing show={total.missing} />
 
       {editing && f && (
         <FormCard

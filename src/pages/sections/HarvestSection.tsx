@@ -76,13 +76,6 @@ export function HarvestSection({ season, crop }: { season: Season; crop: SeasonC
 
   return (
     <>
-      <div className="stat-grid">
-        <Stat label={t('Boxes today')} value={formatNumber(today, 0)} />
-        <Stat label={t('Boxes this season')} value={formatNumber(totalBoxes, 0)} />
-        <Stat label={t('Weight recorded')} value={totalKgAll ? `${formatNumber(totalKgAll, 0)} ${t('kg')}` : '—'} />
-        <Stat label={t('Harvest days')} value={formatNumber(days.length, 0)} />
-      </div>
-
       <SectionHead
         title=""
         action={
@@ -93,6 +86,14 @@ export function HarvestSection({ season, crop }: { season: Season; crop: SeasonC
           )
         }
       />
+
+      <div className="stat-grid">
+        <Stat label={t('Boxes today')} value={formatNumber(today, 0)} />
+        <Stat label={t('Boxes this season')} value={formatNumber(totalBoxes, 0)} />
+        <Stat label={t('Weight recorded')} value={totalKgAll ? `${formatNumber(totalKgAll, 0)} ${t('kg')}` : '—'} />
+        <Stat label={t('Harvest days')} value={formatNumber(days.length, 0)} />
+      </div>
+
       <p className="field-hint">{t("Boxes entered for workers (Workers tab) are added here automatically, so don't enter them again.")}</p>
 
       {editing && (

@@ -10,11 +10,12 @@ import { runAlerts, weeklyBackups } from './alerts'
 
 export interface Env {
   DB: D1Database
-  /** speech to text; missing when the Cloudflare token may not use Workers AI */
-  AI?: { run(model: string, input: Record<string, unknown>): Promise<unknown> }
+  /** speech to text in Uzbek (ElevenLabs); without it the microphone asks to write instead */
+  ELEVENLABS_API_KEY?: string
   TELEGRAM_BOT_TOKEN: string
   APP_ORIGIN: string
   TG_API?: string
+  STT_API?: string
   BOT_USERNAME: string
 }
 
@@ -223,10 +224,10 @@ async function route(req: Request, env: Env): Promise<Response> {
 }
 
 // ---------- speech to text ----------
-/** A short Uzbek recording → text. The sound goes only to Cloudflare's own Whisper model and is not stored. */
+/** A short Uzbek recording → text. The sound goes to ElevenLabs Scribe; this server does not store it. */
 async function voice(req: Request, env: Env, user: UserRow, farmId: string) {
   await requireMember(env, user, farmId)
-  if (!env.AI) throw new HttpError(503, 'voice_off')
+  if (!env.ELEVENLABS_API_KEY) throw new HttpError(503, 'voice_off')
   if (Number(req.headers.get('Content-Length') ?? 0) > MAX_VOICE_BASE64 + 2000) throw new HttpError(413, 'too_big')
   const b = await body<{ audio?: string; hint?: string }>(req)
   if (typeof b.audio !== 'string' || b.audio.length < 100 || b.audio.length > MAX_VOICE_BASE64) throw new HttpError(400, 'bad_audio')
@@ -238,27 +239,41 @@ async function voice(req: Request, env: Env, user: UserRow, farmId: string) {
     .bind(user.id, day)
     .first<{ n: number }>()
   if ((used?.n ?? 1) > VOICE_PER_DAY) throw new HttpError(429, 'voice_limit')
-  const names = typeof b.hint === 'string' ? b.hint.replace(/[^\p{L}\p{N}\s,.'‘’ʻʼ-]/gu, ' ').slice(0, 300) : ''
+  // names and things of this farm, so they are heard right
+  const known = (typeof b.hint === 'string' ? b.hint.slice(0, 1500) : '')
+    .split(',')
+    .map((x) => x.replace(/[^\p{L}\p{N}\s.'‘’ʻʼ-]/gu, ' ').trim())
+    .filter((x) => x.length > 1 && x.length < 40 && x.split(/\s+/).length < 5)
+  const form = new FormData()
+  form.set('model_id', 'scribe_v3')
+  form.set('language_code', 'uz')
+  form.set('tag_audio_events', 'false')
+  for (const k of [...new Set([...known, ...VOICE_WORDS])].slice(0, 60)) form.append('keyterms', k)
+  let sound: Uint8Array
   try {
-    const out = (await env.AI.run('@cf/openai/whisper-large-v3-turbo', {
-      audio: b.audio,
-      language: 'uz',
-      task: 'transcribe',
-      vad_filter: true,
-      condition_on_previous_text: false,
-      // single words only: whole sentences could be repeated back when the recording is silent
-      initial_prompt: `Issiqxona, ishchi, quti, kilo, ming, million, so‘m, o‘g‘it, ko‘chat, qarz, oldim, berdim, olindi, terdi. ${names}`,
-    })) as { text?: string }
-    return json({
-      text: String(out?.text ?? '')
-        .trim()
-        .slice(0, 1000),
-    })
-  } catch (e) {
-    console.error('voice', e)
-    throw new HttpError(502, 'voice_failed')
+    sound = Uint8Array.from(atob(b.audio), (c) => c.charCodeAt(0))
+  } catch {
+    throw new HttpError(400, 'bad_audio')
   }
+  form.set('file', new Blob([sound], { type: 'audio/wav' }), 'voice.wav')
+  const res = await fetch((env.STT_API ?? 'https://api.elevenlabs.io') + '/v1/speech-to-text', {
+    method: 'POST',
+    headers: { 'xi-api-key': env.ELEVENLABS_API_KEY },
+    body: form,
+  }).catch(() => null)
+  if (!res?.ok) {
+    console.error('voice', res?.status, (await res?.text().catch(() => ''))?.slice(0, 300))
+    // a wrong key or no credit left: say so, instead of "try again"
+    throw new HttpError(502, res && [401, 402, 403].includes(res.status) ? 'voice_off' : 'voice_failed')
+  }
+  const out = (await res.json()) as { text?: string }
+  return json({
+    text: String(out.text ?? '')
+      .trim()
+      .slice(0, 1000),
+  })
 }
+const VOICE_WORDS = ['yangi ishchi', 'quti', 'o‘g‘it', 'ko‘chat', 'salfetka', 'so‘m', 'qarz']
 
 // ---------- sign in ----------
 async function tokenHash(req: Request) {
@@ -359,6 +374,7 @@ async function me(env: Env, user: UserRow) {
       assistant,
       assistantRequest: assistant ? null : (areq?.status ?? null),
       assistantOwner: user.id === assistantOwner,
+      voice: !!env.ELEVENLABS_API_KEY,
     },
     farms: farms.results,
     bot: env.BOT_USERNAME,

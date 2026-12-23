@@ -28,6 +28,8 @@ export interface CloudUser {
   assistantRequest?: string | null
   /** this person runs the assistant and answers access requests */
   assistantOwner?: boolean
+  /** the server can turn Uzbek speech into text */
+  voice?: boolean
 }
 export interface FarmRef {
   id: string

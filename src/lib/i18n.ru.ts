@@ -979,7 +979,6 @@ export const ru: Record<string, string> = {
   'No internet. Write the sentence below: it is understood without internet too.':
     'Нет интернета. Напишите фразу ниже: она распознаётся и без интернета.',
   'Too many recordings today. Write the sentence below.': 'Сегодня слишком много записей. Напишите фразу ниже.',
-  'Listening is not switched on yet. Write the sentence below.': 'Распознавание ещё не включено. Напишите фразу ниже.',
   'Listening did not work. Try again or write the sentence below.': 'Не получилось распознать. Попробуйте ещё раз или напишите фразу ниже.',
   'Add by speaking': 'Добавить голосом',
   'Listening…': 'Слушаю…',
@@ -1014,4 +1013,9 @@ export const ru: Record<string, string> = {
   'empty for money': 'пусто, если деньги',
   'I’m done': 'Готово',
   'Go there': 'Посмотреть',
+  'Listening is not switched on yet. Write the sentence below, or say it with the microphone on your keyboard.':
+    'Распознавание ещё не включено. Напишите фразу ниже или скажите её через микрофон на клавиатуре.',
+  Harvested: 'Собрано',
+  Shipped: 'Отправлено',
+  'In store': 'На складе',
 }

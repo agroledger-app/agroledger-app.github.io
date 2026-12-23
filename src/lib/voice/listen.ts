@@ -1,10 +1,10 @@
 /**
  * Listens to one spoken sentence in Uzbek and returns the text.
- *  1. Chrome (Android, computer): the browser's own Uzbek recognition, words appear while speaking.
- *  2. Everywhere else (iPhone, inside Telegram): records a short clip and the farm's server turns it into text.
- * The sound is never saved.
+ *  1. Records a short clip and the farm's server turns it into text (ElevenLabs, good at Uzbek).
+ *  2. While the server has no speech key: Chrome's own Uzbek recognition, where there is one.
+ * The app does not keep the sound.
  */
-import { insideTelegram, transcribe } from '../cloud'
+import { getCloud, insideTelegram, refreshMe, transcribe } from '../cloud'
 
 export type ListenError = 'mic_denied' | 'mic_missing' | 'nothing' | 'offline' | 'voice_limit' | 'voice_off' | 'failed'
 export interface Listening {
@@ -45,11 +45,16 @@ function browserRecognition(): Ctor | null {
 }
 
 export function listen(h: Handlers, hint: string): Listening {
+  if (getCloud().session?.user.voice) return record(h, hint)
   const C = browserRecognition()
-  if (!C) return record(h, hint)
+  if (!C) {
+    // maybe the key was added since this phone last asked
+    void refreshMe(false).catch(() => {})
+    const wait = window.setTimeout(() => h.onError(navigator.onLine ? 'voice_off' : 'offline'))
+    return { stop: () => {}, cancel: () => clearTimeout(wait) }
+  }
   let over = false
   let text = ''
-  let inner: Listening | null = null
   const r = new C()
   r.lang = 'uz-UZ'
   r.interimResults = true
@@ -75,9 +80,9 @@ export function listen(h: Handlers, hint: string): Listening {
     finish()
     if (e.error === 'not-allowed') return h.onError('mic_denied')
     if (e.error === 'audio-capture') return h.onError('mic_missing')
-    // Google's service can't be reached or has no Uzbek here: use our own from now on
+    // Google's service can't be reached or has no Uzbek here
     browserWorks = false
-    inner = record(h, hint)
+    h.onError(navigator.onLine ? 'voice_off' : 'offline')
   }
   r.onend = () => {
     if (over) return
@@ -90,12 +95,11 @@ export function listen(h: Handlers, hint: string): Listening {
   } catch {
     finish()
     browserWorks = false
-    return record(h, hint)
+    return listen(h, hint)
   }
   return {
-    stop: () => (inner ? inner.stop() : r.stop()),
+    stop: () => r.stop(),
     cancel: () => {
-      if (inner) return inner.cancel()
       finish()
       r.abort()
     },

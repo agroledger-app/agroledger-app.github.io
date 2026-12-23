@@ -143,6 +143,17 @@ export function ExpensesSection({ crop }: { crop: SeasonCrop }) {
 
   return (
     <>
+      <SectionHead
+        title=""
+        action={
+          !editing && (
+            <button className="btn btn-primary" onClick={() => open()}>
+              + {t('Add expense')}
+            </button>
+          )
+        }
+      />
+
       <div className="stat-grid">
         <Stat label={t('Spent today')} value={cur.fmt(today.total)} />
         <Stat label={t('Spent this season')} value={cur.fmt(spent.total)} />
@@ -157,17 +168,6 @@ export function ExpensesSection({ crop }: { crop: SeasonCrop }) {
           })}
         </p>
       )}
-
-      <SectionHead
-        title=""
-        action={
-          !editing && (
-            <button className="btn btn-primary" onClick={() => open()}>
-              + {t('Add expense')}
-            </button>
-          )
-        }
-      />
 
       {editing && f && (
         <FormCard

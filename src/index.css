@@ -3819,7 +3819,6 @@ button.wx-day.is-open {
   cursor: pointer;
 }
 /* in the middle on phones: the add and pay buttons sit on the right */
-@media (max-width: 719px) { .voice-fab { right: auto; left: calc(50% - 30px); } }
 .voice-card .voice-sum { margin: 0; font-weight: 600; }
 .voice-fab svg { width: 28px; height: 28px; }
 .crop-layout { padding-bottom: 72px; }
@@ -3886,3 +3885,65 @@ button.wx-day.is-open {
 .voice-actions .btn { flex: 1; }
 .voice-done p { margin: 14px 0 4px; font-size: 1.05rem; }
 @media (prefers-reduced-motion: reduce) { .voice-stop { transition: none; } .voice-wait { animation-duration: 2.4s; } }
+
+/* ---------- Design A: everything visible on the phone, larger and darker words ---------- */
+.stat-label { font-size: 0.92rem; text-transform: none; letter-spacing: 0; color: var(--text); }
+.stat { border-top: 1px solid var(--line); border-radius: 12px; }
+.stat-warn { border-color: transparent; }
+.card { border-radius: 12px; }
+.btn, .input, .segmented { border-radius: 10px; }
+.segmented button { border-radius: 7px; }
+.section-title { font-size: 1.05rem; text-transform: none; letter-spacing: 0; color: var(--text); }
+.section-head-bare { margin: 14px 0 0; }
+.sum-card { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; padding: 16px 18px; font-size: 1.07rem; }
+.sum-label { font-weight: 500; }
+.sum-big { margin: -6px 0 4px; font-size: clamp(1.7rem, 8.4vw, 2.3rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.sum-row { display: flex; justify-content: space-between; gap: 12px; }
+.sum-row b { text-align: right; font-variant-numeric: tabular-nums; }
+.sum-three { flex-direction: row; justify-content: space-between; }
+.sum-three b { display: block; margin-top: 2px; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.crop-about-phone, .bar-crop, .voice-fab span { display: none; }
+@media (max-width: 860px) {
+  .topbar-in .bar-lang, .topbar-crop .logo-link, .topbar-crop .rate-chip { display: none; }
+  .topbar-crop { padding: 6px 10px 6px 4px; min-height: 60px; }
+  .bar-crop { display: flex; align-items: center; min-width: 0; flex: 1; color: var(--on-bar); }
+  .bar-back { flex: 0 0 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 12px; background: none; color: inherit; cursor: pointer; }
+  .bar-back svg { width: 26px; height: 26px; }
+  .bar-names { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+  .bar-names b { font-size: 1.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-names span { font-size: 0.9rem; opacity: 0.88; }
+  .topbar-crop ~ .content { padding-top: 0; }
+  .topbar-crop ~ .content > .back-btn, .crop-main > .crumbs, .crop-main .page-sub, .crop-side > .crop-id, .crop-side > .crop-about { display: none; }
+  .crop-layout { gap: 14px; padding-bottom: 92px; }
+  .crop-side { margin: 0 -16px; padding: 10px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+  .crop-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; overflow: visible; }
+  .crop-nav-item, .crop-nav-item.is-active { position: relative; flex-direction: column; justify-content: center; gap: 5px; min-height: 70px; padding: 6px 2px; border: 0; border-radius: 12px; background: var(--bg); color: var(--text); font-size: 0.87rem; font-weight: 600; text-align: center; }
+  .crop-nav-item.is-active, .crop-nav-item.is-active .nav-icon { background: var(--brand); color: var(--on-brand); }
+  .crop-nav-item .nav-icon { width: 26px; height: 26px; }
+  .crop-nav-label { flex: none; }
+  .crop-nav-count { display: none; }
+  .crop-main .page-head { margin: 0; min-height: 46px; align-items: center; }
+  .crop-main .page-title { font-size: 1.6rem; }
+  /* the add button sits on the title's line */
+  .crop-main > .section-head-bare { width: fit-content; margin: -46px 0 14px auto; }
+  .crop-main > .section-head-bare:empty { display: none; }
+  .crop-about-phone { display: block; margin-top: 16px; padding: 6px 14px; }
+  .voice-fab { left: 50%; right: auto; width: auto; max-width: calc(100vw - 32px); padding: 0 24px 0 20px; display: flex; align-items: center; gap: 10px; border-radius: 30px; transform: translateX(-50%); font: inherit; font-size: 1.1rem; font-weight: 600; white-space: nowrap; }
+  .voice-fab span { display: inline; }
+}
+/* long commands scroll inside their own box; hidden table words don't widen the page */
+.assist-steps ol { display: grid; grid-template-columns: minmax(0, 1fr); }
+.assist-steps li { min-width: 0; }
+.table-wrap { position: relative; }
+.crop-main > .stat-grid { margin-top: 12px; }
+.record { gap: 8px; }
+.sum-row b { white-space: nowrap; }
+/* white words on teal must stay readable at night */
+:root[data-theme='night'] { --brand: #0d8277; }
+@media (max-width: 350px) {
+  .crop-main .page-title { font-size: 1.3rem; }
+  .crop-main > .section-head-bare .btn { padding: 8px 10px; font-size: 0.86rem; }
+  .crop-nav-item, .crop-nav-item.is-active { font-size: 0.78rem; }
+  .crop-main .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sum-card { font-size: 1rem; padding: 14px; }
+}

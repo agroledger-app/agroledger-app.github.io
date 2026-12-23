@@ -168,14 +168,6 @@ export function DealsSection({ crop }: { crop: SeasonCrop }) {
 
   return (
     <>
-      <div className="stat-grid">
-        <Stat label={t('We gave (money)')} value={cur.fmt(given)} />
-        <Stat label={t('We got (money)')} value={cur.fmt(got)} />
-        <Stat label={t('They owe us')} value={cur.fmt(owedToUs)} tone={owedToUs > 0 ? 'good' : undefined} />
-        <Stat label={t('We owe')} value={cur.fmt(weOwe)} tone={weOwe > 0 ? 'warn' : undefined} />
-      </div>
-      <RateMissing show={balances.some((p) => p.missing)} />
-
       <SectionHead
         title=""
         action={
@@ -186,6 +178,14 @@ export function DealsSection({ crop }: { crop: SeasonCrop }) {
           )
         }
       />
+
+      <div className="stat-grid">
+        <Stat label={t('We gave (money)')} value={cur.fmt(given)} />
+        <Stat label={t('We got (money)')} value={cur.fmt(got)} />
+        <Stat label={t('They owe us')} value={cur.fmt(owedToUs)} tone={owedToUs > 0 ? 'good' : undefined} />
+        <Stat label={t('We owe')} value={cur.fmt(weOwe)} tone={weOwe > 0 ? 'warn' : undefined} />
+      </div>
+      <RateMissing show={balances.some((p) => p.missing)} />
 
       {editing && f && (
         <FormCard

@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react'
 import { LoadingScreen } from './components/LoadingScreen'
 import { Logo } from './components/Logo'
 import { Empty } from './components/ui'
-import { CURRENCIES } from './lib/format'
+import { CURRENCIES, formatNumber } from './lib/format'
+import { cropName } from './lib/crops'
+import { dayOfCrop } from './lib/weather'
 import { LANGS, LOCALES, useT } from './lib/i18n'
 import { goBack, href, usePath } from './lib/router'
-import { currentSettings, setCurrency, setLang, useDB, type Lang, type Theme } from './lib/store'
+import { currentSettings, seasonLabel, setCurrency, setLang, useDB, type Lang, type Theme } from './lib/store'
 import { SeasonsPage } from './pages/SeasonsPage'
 import { SeasonPage } from './pages/SeasonPage'
 import { CropPage } from './pages/CropPage'
@@ -107,13 +109,34 @@ function Header({ gated }: { gated: boolean }) {
   // Whole numbers for big rates (1 USD = 11 826 UZS), decimals for small ones (1 USD = 0.92 EUR).
   const rate = rates[other] && rates[other] >= 100 ? Math.round(rates[other]) : rates[other]
   const rateText = rate ? `1 USD = ${formatMoney(rate, other)}` : t('Set exchange rate')
+  const path = usePath()
+  const crop = !gated && path[0] === 'season' && path[2] === 'crop' ? db.crops.find((c) => c.id === path[3]) : undefined
+  const season = crop && db.seasons.find((s) => s.id === crop.seasonId)
+  const day = crop?.plantedAt ? dayOfCrop(crop.plantedAt) : 0
   return (
-    <header className="topbar">
+    <header className={`topbar${crop ? ' topbar-crop' : ''}${gated ? '' : ' topbar-in'}`}>
+      {crop && season && (
+        <div className="bar-crop">
+          <button type="button" className="bar-back" aria-label={t('Back')} onClick={goBack}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <span className="bar-names">
+            <b>{cropName(crop.crop, db.settings.lang)}</b>
+            <span>
+              {[seasonLabel(season), crop.areaHa ? `${formatNumber(crop.areaHa)} ${t('ha')}` : '', day > 0 ? t('Day {n}', { n: day }) : '']
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+          </span>
+        </div>
+      )}
       <a href={href()} className="logo-link" aria-label="AgroLedger">
         <Logo size={40} />
       </a>
       <div className="topbar-controls">
-        <label className="control">
+        <label className="control bar-lang">
           <span className="sr-only">{t('Language')}</span>
           <svg className="control-icon" viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" />
@@ -134,7 +157,7 @@ function Header({ gated }: { gated: boolean }) {
         </label>
         {!gated && (
           <>
-            <label className="control">
+            <label className="control bar-lang">
               <span className="sr-only">{t('Currency')}</span>
               <select
                 id="currency-select"

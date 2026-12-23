@@ -163,6 +163,17 @@ export function ExportSection({ crop }: { crop: SeasonCrop }) {
 
   return (
     <>
+      <SectionHead
+        title=""
+        action={
+          !editing && (
+            <button className="btn btn-primary" onClick={() => open()}>
+              + {t('Add truck')}
+            </button>
+          )
+        }
+      />
+
       <div className="stat-grid">
         <Stat
           label={t('Boxes in stock')}
@@ -192,17 +203,6 @@ export function ExportSection({ crop }: { crop: SeasonCrop }) {
           />
         </div>
       )}
-
-      <SectionHead
-        title=""
-        action={
-          !editing && (
-            <button className="btn btn-primary" onClick={() => open()}>
-              + {t('Add truck')}
-            </button>
-          )
-        }
-      />
 
       {editing && f && (
         <FormCard

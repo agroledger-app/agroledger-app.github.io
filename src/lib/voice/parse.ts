@@ -701,6 +701,8 @@ function clause(t: Tok[], ctx: VoiceContext, date: string | null): { drafts: Dra
       d.item = ''
     }
     if (d.item && !q) d.unsure = true
+    // a long string of unknown words: the sentence was probably misheard
+    if (d.item.split(' ').length > 3) d.unsure = true
     return done(d)
   }
 

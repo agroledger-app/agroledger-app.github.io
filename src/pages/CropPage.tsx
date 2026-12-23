@@ -132,8 +132,10 @@ export function CropPage({ season, crop, tab }: { season: Season; crop: SeasonCr
               t('No variety set')}
           </span>
         </a>
-        <CropPlace crop={crop} />
-        <PlantedDate key={crop.plantedAt ?? ''} crop={crop} />
+        <div className="crop-about">
+          <CropPlace crop={crop} />
+          <PlantedDate key={crop.plantedAt ?? ''} crop={crop} />
+        </div>
         <nav ref={navRef} className="crop-nav" aria-label={t('Crop sections')}>
           {SECTIONS.map((x) => (
             <a
@@ -192,37 +194,37 @@ function Overview({ crop }: { crop: SeasonCrop }) {
   return (
     <>
       <WeatherWarningsBanner crop={crop} />
-      <SectionHead title={t('Harvest & export')} />
-      <div className="stat-grid">
-        <Stat label={t('Boxes harvested')} value={formatNumber(tt.boxesHarvested, 0)} />
-        <Stat label={t('Boxes exported')} value={formatNumber(tt.boxesExported, 0)} />
-        <Stat
-          label={t('Boxes in stock')}
-          value={formatNumber(tt.boxesInStock, 0)}
-          tone={tt.boxesInStock < 0 ? 'warn' : tt.boxesInStock > 0 ? 'good' : undefined}
-        />
-        <Stat label={t('Trucks sent')} value={formatNumber(tt.trucks, 0)} />
-        {tt.salesTotal > 0 && (
-          <Stat
-            label={t('{crop} sales', { crop: crop_ })}
-            value={money(tt.salesTotal)}
-            note={tt.salesIncomplete ? t('Not complete: some prices or exchange rates are missing') : undefined}
-          />
-        )}
-      </div>
-
-      <SectionHead title={t('Income and profit')} />
-      <div className="stat-grid">
-        <Stat label={t('Income')} value={money(tt.income)} tone={tt.income > 0 ? 'good' : undefined} />
-        <Stat label={t('All costs')} value={money(tt.totalCost)} />
-        <Stat
-          label={tt.profit < 0 ? t('Loss') : t('Profit')}
-          value={money(Math.abs(tt.profit))}
-          tone={tt.profit > 0 ? 'good' : tt.profit < 0 ? 'warn' : undefined}
-        />
+      <div className="card sum-card">
+        <span className="sum-label">{tt.profit < 0 ? t('Loss') : t('Profit')}</span>
+        <span className={`sum-big ${tt.profit < 0 ? 'text-owed' : 'text-income'}`}>
+          {tt.profit > 0 ? '+' : ''}
+          {money(Math.abs(tt.profit))}
+        </span>
+        <SumRow label={t('Income')} value={money(tt.income)} />
+        <SumRow label={t('All costs')} value={money(tt.totalCost)} />
       </div>
       <RateMissing show={tt.incomeMissing} />
-      <p className="field-hint">{t('Profit = income − all costs (workers, expenses, delivery).')}</p>
+
+      <div className="card sum-card sum-three">
+        <span>
+          {t('Harvested')} <b>{formatNumber(tt.boxesHarvested, 0)}</b>
+        </span>
+        <span>
+          {t('Shipped')} <b>{formatNumber(tt.boxesExported, 0)}</b>
+        </span>
+        <span>
+          {t('In store')} <b className={tt.boxesInStock < 0 ? 'text-owed' : undefined}>{formatNumber(tt.boxesInStock, 0)}</b>
+        </span>
+      </div>
+
+      <div className="card sum-card">
+        <SumRow label={t('Still to pay')} value={money(tt.owed)} cls={tt.owed > 0.005 ? 'text-owed' : undefined} />
+        <SumRow label={t('They owe us')} value={money(tt.owedToUs)} cls={tt.owedToUs > 0.005 ? 'text-income' : undefined} />
+        <SumRow label={t('We owe')} value={money(tt.weOwe)} cls={tt.weOwe > 0.005 ? 'text-owed' : undefined} />
+        {tt.trucks > 0 && <SumRow label={t('Trucks sent')} value={formatNumber(tt.trucks, 0)} />}
+        {tt.salesTotal > 0 && <SumRow label={t('{crop} sales', { crop: crop_ })} value={money(tt.salesTotal)} />}
+      </div>
+      {tt.salesIncomplete && <p className="field-hint text-warn">{t('Not complete: some prices or exchange rates are missing')}</p>}
 
       <SectionHead title={t('Costs')} />
       <div className="stat-grid">
@@ -233,23 +235,25 @@ function Overview({ crop }: { crop: SeasonCrop }) {
       </div>
       <RateMissing show={tt.rateMissing} />
 
-      <SectionHead title={t('Payments')} />
-      <div className="stat-grid">
-        <Stat label={t('Paid')} value={money(tt.paid)} tone={tt.paid > 0 ? 'good' : undefined} />
-        <Stat label={t('Still to pay')} value={money(tt.owed)} tone={tt.owed > 0 ? 'warn' : undefined} />
-      </div>
-      <p className="field-hint">{t('All costs: expenses, workers and delivery. Paid + still to pay = total.')}</p>
+      <p className="field-hint">{t('Profit = income − all costs (workers, expenses, delivery).')}</p>
 
-      <SectionHead title={t('Give & take')} />
-      <div className="stat-grid">
-        <Stat label={t('We gave (money)')} value={money(tt.dealsGiven)} />
-        <Stat label={t('We got (money)')} value={money(tt.dealsGot)} />
-        <Stat label={t('They owe us')} value={money(tt.owedToUs)} tone={tt.owedToUs > 0 ? 'good' : undefined} />
-        <Stat label={t('We owe')} value={money(tt.weOwe)} tone={tt.weOwe > 0 ? 'warn' : undefined} />
-      </div>
+      {tt.dealPeople > 0 && <SectionHead title={t('Give & take')} />}
       <RateMissing show={tt.dealsMissing} />
       <DealsOverview people={tt.dealPeopleList} open={tt.dealsOpen} done={tt.dealsDone} />
+      <div className="card crop-about crop-about-phone">
+        <CropPlace crop={crop} />
+        <PlantedDate key={crop.plantedAt ?? ''} crop={crop} />
+      </div>
     </>
+  )
+}
+
+function SumRow({ label, value, cls }: { label: string; value: string; cls?: string }) {
+  return (
+    <span className="sum-row">
+      <span>{label}</span>
+      <b className={cls}>{value}</b>
+    </span>
   )
 }
 

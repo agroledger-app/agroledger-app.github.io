@@ -987,7 +987,6 @@ export const uz: Record<string, string> = {
   'No internet. Write the sentence below: it is understood without internet too.':
     'Internet yo‘q. Gapni pastga yozing: internetsiz ham tushunadi.',
   'Too many recordings today. Write the sentence below.': 'Bugun juda ko‘p gapirildi. Gapni pastga yozing.',
-  'Listening is not switched on yet. Write the sentence below.': 'Eshitish hali yoqilmagan. Gapni pastga yozing.',
   'Listening did not work. Try again or write the sentence below.': 'Eshitib bo‘lmadi. Qayta urinib ko‘ring yoki gapni pastga yozing.',
   'Add by speaking': 'Gapirib qo‘shish',
   'Listening…': 'Eshityapman…',
@@ -1021,4 +1020,9 @@ export const uz: Record<string, string> = {
   'empty for money': 'pul bo‘lsa bo‘sh',
   'I’m done': 'Tayyor',
   'Go there': 'Ochib ko‘rish',
+  'Listening is not switched on yet. Write the sentence below, or say it with the microphone on your keyboard.':
+    'Eshitish hali yoqilmagan. Gapni pastga yozing yoki klaviaturadagi mikrofon bilan ayting.',
+  Harvested: 'Yig‘ildi',
+  Shipped: 'Jo‘natildi',
+  'In store': 'Omborda',
 }

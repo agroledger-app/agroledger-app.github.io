@@ -27,7 +27,7 @@ const ERRORS: Record<ListenError, string> = {
   nothing: 'Nothing was heard. Try again, closer to the phone.',
   offline: 'No internet. Write the sentence below: it is understood without internet too.',
   voice_limit: 'Too many recordings today. Write the sentence below.',
-  voice_off: 'Listening is not switched on yet. Write the sentence below.',
+  voice_off: 'Listening is not switched on yet. Write the sentence below, or say it with the microphone on your keyboard.',
   failed: 'Listening did not work. Try again or write the sentence below.',
 }
 
@@ -62,6 +62,7 @@ export function VoiceAdd({ crop }: { crop: SeasonCrop }) {
         onClick={() => setOpen(true)}
       >
         <MicIcon />
+        <span>{t('Add by speaking')}</span>
       </button>
       {open && <VoiceSheet crop={crop} onClose={() => setOpen(false)} />}
     </>
@@ -121,7 +122,7 @@ function VoiceSheet({ crop, onClose }: { crop: SeasonCrop; onClose: () => void }
     setPhase('listening')
     const c = context()
     // names and things of this farm help the server hear them right
-    const hint = [...c.workers.map((w) => w.name), ...c.people, ...c.items].slice(0, 30).join(', ')
+    const hint = [...c.workers.map((w) => w.name), ...c.people, ...c.items].slice(0, 50).join(', ')
     mic.current = listen(
       {
         onPartial: setText,
