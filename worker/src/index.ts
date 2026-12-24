@@ -244,23 +244,28 @@ async function voice(req: Request, env: Env, user: UserRow, farmId: string) {
     .split(',')
     .map((x) => x.replace(/[^\p{L}\p{N}\s.'‘’ʻʼ-]/gu, ' ').trim())
     .filter((x) => x.length > 1 && x.length < 40 && x.split(/\s+/).length < 5)
-  const form = new FormData()
-  form.set('model_id', 'scribe_v3')
-  form.set('language_code', 'uz')
-  form.set('tag_audio_events', 'false')
-  for (const k of [...new Set([...known, ...VOICE_WORDS])].slice(0, 60)) form.append('keyterms', k)
   let sound: Uint8Array
   try {
     sound = Uint8Array.from(atob(b.audio), (c) => c.charCodeAt(0))
   } catch {
     throw new HttpError(400, 'bad_audio')
   }
-  form.set('file', new Blob([sound], { type: 'audio/wav' }), 'voice.wav')
-  const res = await fetch((env.STT_API ?? 'https://api.elevenlabs.io') + '/v1/speech-to-text', {
-    method: 'POST',
-    headers: { 'xi-api-key': env.ELEVENLABS_API_KEY },
-    body: form,
-  }).catch(() => null)
+  const ask = (terms: string[]) => {
+    const form = new FormData()
+    form.set('model_id', 'scribe_v3')
+    form.set('language_code', 'uz')
+    form.set('tag_audio_events', 'false')
+    for (const k of terms) form.append('keyterms', k)
+    form.set('file', new Blob([sound], { type: 'audio/wav' }), 'voice.wav')
+    return fetch((env.STT_API ?? 'https://api.elevenlabs.io') + '/v1/speech-to-text', {
+      method: 'POST',
+      headers: { 'xi-api-key': env.ELEVENLABS_API_KEY! },
+      body: form,
+    }).catch(() => null)
+  }
+  let res = await ask([...new Set([...known, ...VOICE_WORDS])].slice(0, 60))
+  // the list of names is a paid extra on some plans: without it the speech is still understood
+  if (res && [400, 402, 403, 422].includes(res.status)) res = await ask([])
   if (!res?.ok) {
     console.error('voice', res?.status, (await res?.text().catch(() => ''))?.slice(0, 300))
     // a wrong key or no credit left: say so, instead of "try again"

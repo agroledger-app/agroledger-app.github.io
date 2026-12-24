@@ -112,6 +112,7 @@ run('npx', ['wrangler', 'secret', 'put', 'TELEGRAM_BOT_TOKEN'], BOT_TOKEN)
 if (VOICE_KEY) {
   console.log('Giving the server the speech-to-text key…')
   run('npx', ['wrangler', 'secret', 'put', 'ELEVENLABS_API_KEY'], VOICE_KEY)
+  await checkVoice()
 } else console.log('No ELEVENLABS_API_KEY secret: the microphone will ask people to write instead.')
 
 // --- Telegram: webhook + menu button ---
@@ -144,3 +145,42 @@ for (let i = 0; i < 12; i++) {
   await new Promise((r) => setTimeout(r, 10000))
 }
 out('url', API)
+
+/** Sends one second of silence, so a wrong key or a missing permission shows up here and not on a phone. */
+async function checkVoice() {
+  const rate = 16000
+  const wav = Buffer.alloc(44 + rate * 2)
+  wav.write('RIFF', 0)
+  wav.writeUInt32LE(36 + rate * 2, 4)
+  wav.write('WAVEfmt ', 8)
+  wav.writeUInt32LE(16, 16)
+  wav.writeUInt16LE(1, 20)
+  wav.writeUInt16LE(1, 22)
+  wav.writeUInt32LE(rate, 24)
+  wav.writeUInt32LE(rate * 2, 28)
+  wav.writeUInt16LE(2, 32)
+  wav.writeUInt16LE(16, 34)
+  wav.write('data', 36)
+  wav.writeUInt32LE(rate * 2, 40)
+  for (const terms of [['quti'], []]) {
+    const form = new FormData()
+    form.set('model_id', 'scribe_v3')
+    form.set('language_code', 'uz')
+    form.set('tag_audio_events', 'false')
+    for (const k of terms) form.append('keyterms', k)
+    form.set('file', new Blob([wav], { type: 'audio/wav' }), 'voice.wav')
+    const what = terms.length ? 'with names list' : 'without names list'
+    try {
+      const r = await fetch('https://api.elevenlabs.io/v1/speech-to-text', {
+        method: 'POST',
+        headers: { 'xi-api-key': VOICE_KEY },
+        body: form,
+      })
+      console.log(`Speech check ${what}: ${r.status} ${r.ok ? 'OK' : (await r.text()).slice(0, 300)}`)
+      if (r.ok) return
+    } catch (e) {
+      console.log(`Speech check ${what}: ${e.message}`)
+    }
+  }
+  console.log('::warning::ElevenLabs did not accept the key: see the lines above.')
+}
