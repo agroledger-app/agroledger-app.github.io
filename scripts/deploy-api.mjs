@@ -49,13 +49,22 @@ async function cf(method, p, body) {
   return { ok: r.ok && j.success !== false, status: r.status, j }
 }
 
+/** Telegram is sometimes out of reach for a moment: try for about two minutes before giving up. */
 async function tg(method, body) {
-  const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body ?? {}),
-  })
-  return r.json()
+  for (let left = 6; ; left--) {
+    try {
+      const r = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body ?? {}),
+      })
+      return await r.json()
+    } catch (e) {
+      if (left <= 1) throw e
+      console.log('Telegram did not answer, trying again…')
+      await new Promise((ok) => setTimeout(ok, 12000))
+    }
+  }
 }
 
 function run(cmd, args, input) {
